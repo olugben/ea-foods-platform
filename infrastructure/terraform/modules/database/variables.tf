@@ -66,3 +66,8 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+variable "final_snapshot_identifier" {
+  description = "Identifier for the final RDS snapshot"
+  type        = string
+  default     = null
+}

@@ -43,3 +43,8 @@ variable "cluster_public_access_cidrs" {
   description = "Public IP ranges allowed to access the EKS Kubernetes API"
   type        = list(string)
 }
+variable "endpoint_public_access" {
+  description = "Whether the EKS API endpoint is publicly accessible"
+  type        = bool
+  default     = true
+}
