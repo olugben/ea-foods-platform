@@ -54,7 +54,7 @@ jobs:
           echo "DB_PASSWORD=ci-test-password" >> "$GITHUB_ENV"
           echo "DB_HOST=127.0.0.1" >> "$GITHUB_ENV"
           echo "DB_PORT=3306" >> "$GITHUB_ENV"
-            - name: Grant MySQL test database permissions
+      - name: Grant MySQL test database permissions
         run: |
           mysql -h 127.0.0.1 -u root -pci-root-password -e \
           "GRANT ALL PRIVILEGES ON *.* TO 'ea_foods'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;"
