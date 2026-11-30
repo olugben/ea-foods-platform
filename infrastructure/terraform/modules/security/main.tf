@@ -2,7 +2,13 @@ resource "aws_security_group" "alb" {
   name        = "${var.name}-alb"
   description = "Allow public HTTPS traffic to the application load balancer"
   vpc_id      = var.vpc_id
-
+  ingress {
+    description = "HTTP for redirect to HTTPS"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
   ingress {
     description = "HTTPS from the internet"
     from_port   = 443

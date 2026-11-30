@@ -17,3 +17,7 @@ output "node_group_name" {
 output "node_role_arn" {
   value = aws_iam_role.nodes.arn
 }
+output "node_group_asg_name" {
+  description = "Auto Scaling Group backing the EKS managed node group"
+  value       = aws_eks_node_group.this.resources[0].autoscaling_groups[0].name
+}

@@ -24,6 +24,13 @@ resource "aws_eks_cluster" "this" {
   name     = var.name
   role_arn = aws_iam_role.cluster.arn
   version  = var.kubernetes_version
+  enabled_cluster_log_types = [
+    "api",
+    "audit",
+    "authenticator",
+    "controllerManager",
+    "scheduler"
+  ]
 
   vpc_config {
     subnet_ids              = var.private_subnet_ids
@@ -148,4 +155,128 @@ resource "aws_vpc_security_group_ingress_rule" "nodes_self" {
   referenced_security_group_id = var.eks_nodes_security_group_id
   ip_protocol                  = "-1"
   description                  = "Internal communication between worker nodes"
+}
+# IAM role for the CloudWatch observability agent
+resource "aws_iam_role" "cloudwatch_agent" {
+  name = "${var.name}-cloudwatch-agent-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "pods.eks.amazonaws.com"
+      }
+      Action = [
+        "sts:AssumeRole",
+        "sts:TagSession"
+      ]
+    }]
+  })
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.cloudwatch_agent.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_xray" {
+  role       = aws_iam_role.cloudwatch_agent.name
+  policy_arn = "arn:aws:iam::aws:policy/AWSXrayWriteOnlyAccess"
+}
+
+# EKS Pod Identity agent
+resource "aws_eks_addon" "pod_identity" {
+  cluster_name = aws_eks_cluster.this.name
+  addon_name   = "eks-pod-identity-agent"
+
+  depends_on = [
+    aws_eks_node_group.this
+  ]
+}
+
+# Associate CloudWatch agent service account with its IAM role
+resource "aws_eks_pod_identity_association" "cloudwatch" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = "amazon-cloudwatch"
+  service_account = "cloudwatch-agent"
+  role_arn        = aws_iam_role.cloudwatch_agent.arn
+
+  depends_on = [
+    aws_eks_addon.pod_identity,
+    aws_iam_role_policy_attachment.cloudwatch_agent,
+    aws_iam_role_policy_attachment.cloudwatch_xray
+  ]
+}
+
+# CloudWatch observability add-on
+resource "aws_eks_addon" "cloudwatch" {
+  cluster_name = aws_eks_cluster.this.name
+  addon_name   = "amazon-cloudwatch-observability"
+
+  configuration_values = jsonencode({
+    containerInsights = {
+      enabled = true
+    }
+    containerLogs = {
+      enabled = true
+    }
+    applicationSignals = {
+      enabled = false
+    }
+  })
+
+  depends_on = [
+    aws_eks_pod_identity_association.cloudwatch
+  ]
+}
+# IAM role for AWS Load Balancer Controller
+resource "aws_iam_role" "load_balancer_controller" {
+  name = "${var.name}-load-balancer-controller-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "pods.eks.amazonaws.com"
+      }
+      Action = [
+        "sts:AssumeRole",
+        "sts:TagSession"
+      ]
+    }]
+  })
+
+  tags = var.tags
+}
+
+# IAM policy for AWS Load Balancer Controller
+resource "aws_iam_policy" "load_balancer_controller" {
+  name        = "${var.name}-load-balancer-controller-policy"
+  description = "Permissions for AWS Load Balancer Controller"
+
+  policy = file("${path.module}/aws-load-balancer-controller-iam-policy.json")
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "load_balancer_controller" {
+  role       = aws_iam_role.load_balancer_controller.name
+  policy_arn = aws_iam_policy.load_balancer_controller.arn
+}
+
+# Associate LBC Kubernetes service account with IAM role
+resource "aws_eks_pod_identity_association" "load_balancer_controller" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = "kube-system"
+  service_account = "aws-load-balancer-controller"
+  role_arn        = aws_iam_role.load_balancer_controller.arn
+
+  depends_on = [
+    aws_eks_addon.pod_identity,
+    aws_iam_role_policy_attachment.load_balancer_controller
+  ]
 }

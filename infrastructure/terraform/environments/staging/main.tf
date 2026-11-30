@@ -117,3 +117,18 @@ module "eks" {
     ManagedBy   = "Terraform"
   }
 }
+# CloudWatch logs, Container Insights, and operational alarms
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  name         = "ea-foods-${var.environment}"
+  cluster_name = module.eks.cluster_name
+
+  log_retention_days = 30
+
+  tags = {
+    Project     = "ea-foods"
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+  }
+}
