@@ -10,21 +10,53 @@ permissions:
   contents: read
 
 jobs:
+  
   orders-api:
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: ea_foods_test
+          MYSQL_USER: ea_foods
+          MYSQL_PASSWORD: ci-test-password
+          MYSQL_ROOT_PASSWORD: ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci-root-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     defaults:
       run:
         working-directory: apps/orders-api
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - run: pip install -r requirements.txt
-      - name: Set CI Django secret
-        run: echo "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+
+      - name: Set CI environment
+        run: |
+          echo "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+          echo "DEBUG=False" >> "$GITHUB_ENV"
+          echo "ALLOWED_HOSTS=localhost,127.0.0.1" >> "$GITHUB_ENV"
+          echo "DB_NAME=ea_foods_test" >> "$GITHUB_ENV"
+          echo "DB_USER=ea_foods" >> "$GITHUB_ENV"
+          echo "DB_PASSWORD=ci-test-password" >> "$GITHUB_ENV"
+          echo "DB_HOST=127.0.0.1" >> "$GITHUB_ENV"
+          echo "DB_PORT=3306" >> "$GITHUB_ENV"
+
       - run: python manage.py check
       - run: python manage.py test
+
 
   notify-svc:
     runs-on: ubuntu-latest
