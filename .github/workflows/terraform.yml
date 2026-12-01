@@ -1,37 +1,50 @@
-name: Terraform Validation
+name: Terraform
 
 on:
   pull_request:
-    paths:
-      - "infrastructure/terraform/**"
+    paths: ["infrastructure/terraform/**"]
   push:
     branches: [main]
-    paths:
-      - "infrastructure/terraform/**"
+    paths: ["infrastructure/terraform/**"]
 
 permissions:
   contents: read
 
 jobs:
-  terraform:
+  validate:
     runs-on: ubuntu-latest
-
+    strategy:
+      matrix:
+        environment: [staging, production]
     defaults:
       run:
-        working-directory: infrastructure/terraform/environments/staging
-
+        working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive ../../
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-
-      - name: Check formatting
-        run: terraform fmt -check -recursive ../../
-
-      - name: Initialize Terraform
-        run: terraform init -backend=false
-
-      - name: Validate Terraform
-        run: terraform validate
+  plan:
+    needs: validate
+    if: github.event_name == 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        environment: [staging, production]
+    defaults:
+      run:
+        working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - run: terraform init -backend=false -input=false
+      - run: terraform plan -input=false

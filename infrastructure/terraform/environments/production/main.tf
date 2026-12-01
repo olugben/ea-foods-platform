@@ -85,9 +85,9 @@ module "eks" {
   private_subnet_ids          = module.network.private_subnet_ids
   eks_nodes_security_group_id = module.security.eks_nodes_security_group_id
 
-  kubernetes_version     = "1.33"
-  
-  endpoint_public_access = true
+  kubernetes_version = "1.33"
+
+  endpoint_public_access      = true
   cluster_public_access_cidrs = var.cluster_public_access_cidrs
   instance_types              = ["t3.medium"]
 

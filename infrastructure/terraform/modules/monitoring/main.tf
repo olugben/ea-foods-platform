@@ -62,7 +62,7 @@ resource "aws_cloudwatch_metric_alarm" "node_cpu" {
 
   metric_query {
     id          = "cpu"
-    expression = "SELECT MAX(node_cpu_utilization) FROM SCHEMA(\"ContainerInsights\", ClusterName, InstanceId, NodeName) WHERE ClusterName = '${var.cluster_name}'"
+    expression  = "SELECT MAX(node_cpu_utilization) FROM SCHEMA(\"ContainerInsights\", ClusterName, InstanceId, NodeName) WHERE ClusterName = '${var.cluster_name}'"
     period      = 300
     return_data = true
   }
