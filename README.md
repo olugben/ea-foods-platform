@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-This repository contains the containerisation, infrastructure-as-code and CI/CD foundation for two application services:
+This repository contains the containerisation, infrastructure-as-code and CI/CD  for two application services:
 
 - **orders-api:** A Django REST API that exposes order endpoints and connects to MySQL.
 - **notify-svc:** A Node.js service that exposes a notification endpoint and logs notification requests.
