@@ -2,9 +2,9 @@
 from django.urls import path
 
 from .views import (
+    OrderListView,
     health_check,
     readiness_check,
-    OrderListView,
 )
 
 urlpatterns = [

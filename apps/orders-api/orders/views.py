@@ -2,7 +2,6 @@
 from django.db import connection
 from django.db.utils import OperationalError
 from django.http import JsonResponse
-
 from rest_framework.generics import ListAPIView
 
 from .models import Order

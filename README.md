@@ -570,4 +570,4 @@ Further production improvements would include:
 
 This submission provides the application source code, container definitions, Docker Compose configuration, reusable Terraform modules, environment configurations, Kubernetes manifests, CI/CD workflows and operational documentation.
 
-The infrastructure has been validated and planned, but not applied to AWS. Features requiring real AWS resources, DNS configuration, credentials or private network connectivity are identified as prerequisites or future improvements rather than claimed as completed deployment results.
+
