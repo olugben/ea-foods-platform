@@ -9,8 +9,10 @@ https://docs.djangoproject.com/en/5.2/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
+import json
 from pathlib import Path
 
+import boto3
 import environ
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -79,6 +81,18 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
+def _db_password():
+    """Fetch the DB password from Secrets Manager at startup; use DB_PASSWORD locally."""
+    secret_arn = env("DB_SECRET_ARN", default="")
+    if secret_arn:
+        client = boto3.client(
+            "secretsmanager", region_name=env("AWS_REGION", default="eu-north-1")
+        )
+        secret = client.get_secret_value(SecretId=secret_arn)
+        return json.loads(secret["SecretString"])["password"]
+    return env("DB_PASSWORD")
+
+
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
@@ -87,7 +101,7 @@ DATABASES = {
         "ENGINE": "django.db.backends.mysql",
         "NAME": env("DB_NAME"),
         "USER": env("DB_USER"),
-        "PASSWORD": env("DB_PASSWORD"),
+        "PASSWORD": _db_password(),
         "HOST": env("DB_HOST", default="mysql"),
         "PORT": env("DB_PORT", default="3306"),
         "CONN_MAX_AGE": 60,
@@ -96,7 +110,6 @@ DATABASES = {
         },
     }
 }
-
 
 
 # Password validation

@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: notify-svc
-          image: IMAGEFROMECR
+          image: REPLACE_WITH_ECR_NOTIFY_IMAGE
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000

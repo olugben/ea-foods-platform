@@ -68,3 +68,6 @@ output "eks_node_group_name" {
   description = "EKS managed node group name"
   value       = module.eks.node_group_name
 }
+output "acm_certificate_arn" {
+  value = module.acm.certificate_arn
+}

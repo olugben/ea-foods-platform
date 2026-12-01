@@ -36,6 +36,22 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
+      - name: Promote image from staging to production ECR
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          for svc in orders-api notify-svc; do
+            if ! aws ecr describe-images \
+                 --repository-name "ea-foods-production-$svc" \
+                 --image-ids imageTag="$IMAGE_TAG" >/dev/null 2>&1; then
+              docker pull "$REGISTRY/ea-foods-staging-$svc:$IMAGE_TAG"
+              docker tag  "$REGISTRY/ea-foods-staging-$svc:$IMAGE_TAG" \
+                          "$REGISTRY/ea-foods-production-$svc:$IMAGE_TAG"
+              docker push "$REGISTRY/ea-foods-production-$svc:$IMAGE_TAG"
+            fi
+          done
+
       - name: Connect to production EKS
         run: |
           aws eks update-kubeconfig \
@@ -47,13 +63,21 @@ jobs:
           sed 's/ea-foods-staging/ea-foods-production/g' \
             infrastructure/kubernetes/namespace.yaml | kubectl apply -f -
 
+      - name: Create orders-api secret
+        env:
+          DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+        run: |
+          kubectl create secret generic orders-api-secrets \
+            --from-literal=DJANGO_SECRET_KEY="$DJANGO_SECRET_KEY" \
+            -n "$K8S_NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Deploy orders-api
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
           sed -e 's/ea-foods-staging/ea-foods-production/g' \
-              -e "s|REPLACE_WITH_ECR_ORDERS_IMAGE|$REGISTRY/ea-foods-staging-orders-api:$IMAGE_TAG|g" \
+              -e "s|REPLACE_WITH_ECR_ORDERS_IMAGE|$REGISTRY/ea-foods-production-orders-api:$IMAGE_TAG|g" \
               infrastructure/kubernetes/orders-api.yaml | kubectl apply -f -
 
       - name: Deploy notify-svc
@@ -62,7 +86,7 @@ jobs:
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
           sed -e 's/ea-foods-staging/ea-foods-production/g' \
-              -e "s|REPLACE_WITH_ECR_NOTIFY_IMAGE|$REGISTRY/ea-foods-staging-notify-svc:$IMAGE_TAG|g" \
+              -e "s|REPLACE_WITH_ECR_NOTIFY_IMAGE|$REGISTRY/ea-foods-production-notify-svc:$IMAGE_TAG|g" \
               infrastructure/kubernetes/notify-svc.yaml | kubectl apply -f -
 
       - name: Verify production deployments

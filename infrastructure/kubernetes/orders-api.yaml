@@ -1,4 +1,10 @@
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-api
+  namespace: ea-foods-staging
+---
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: orders-api-config
@@ -7,6 +13,11 @@ data:
   DEBUG: "False"
   ALLOWED_HOSTS: "*"
   DB_PORT: "3306"
+  DB_NAME: orders_db
+  DB_USER: orders_admin
+  DB_HOST: REPLACE_WITH_RDS_ENDPOINT
+  DB_SECRET_ARN: REPLACE_WITH_DB_SECRET_ARN
+  AWS_REGION: eu-north-1
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -23,6 +34,7 @@ spec:
       labels:
         app: orders-api
     spec:
+      serviceAccountName: orders-api
       containers:
         - name: orders-api
           image: REPLACE_WITH_ECR_ORDERS_IMAGE

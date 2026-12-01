@@ -132,3 +132,30 @@ module "monitoring" {
     ManagedBy   = "Terraform"
   }
 }
+module "acm" {
+  source = "../../modules/acm"
+
+  domain_name     = var.domain_name
+  route53_zone_id = var.route53_zone_id
+
+  tags = {
+    Project     = "ea-foods"
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+  }
+}
+module "orders_api_iam" {
+  source = "../../modules/app-iam"
+
+  name            = "ea-foods-${var.environment}"
+  cluster_name    = module.eks.cluster_name
+  namespace       = "ea-foods-${var.environment}"
+  service_account = "orders-api"
+  secret_arn      = module.database.master_user_secret_arn
+
+  tags = {
+    Project     = "ea-foods"
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+  }
+}

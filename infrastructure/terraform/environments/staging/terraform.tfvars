@@ -18,3 +18,5 @@ database_subnet_cidrs = [
   "10.20.22.0/24"
 ]
 cluster_public_access_cidrs = ["196.220.67.251/32"]
+domain_name                 = "staging.example.com"
+route53_zone_id             = "Z0000000000EXAMPLE"
